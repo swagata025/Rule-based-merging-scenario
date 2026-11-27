@@ -23,6 +23,35 @@ class VehicleAgent:
         self.pred_msg = None        # last V2V snapshot of the predecessor
         self.down_ts = -1.0
         self.controller = LongitudinalController(dt=dt)
+
+    def update_state(self):
+            self.speed = traci.vehicle.getSpeed(self.id)
+            self.accel = traci.vehicle.getAcceleration(self.id)
+            self.pos = traci.vehicle.getLanePosition(self.id)
+            self.length = traci.vehicle.getLength(self.id)
+    
+            edge_id = traci.vehicle.getRoadID(self.id)
+            lane_id = traci.vehicle.getLaneID(self.id)
+    
+            if edge_id in ("main_in", "ramp_in"):
+                self.origin = "main" if edge_id == "main_in" else "ramp"
+                self.lane = self.origin
+                # actual (junction-truncated) lane length, not the nominal edge length
+                self.dist_to_merge = traci.lane.getLength(lane_id) - self.pos
+            elif edge_id.startswith(":"):
+                self.lane = "junction"
+                VehicleAgent.JUNCTION_LEN[self.origin] = traci.lane.getLength(lane_id)
+                self.dist_to_merge = -self.pos
+            else:
+                self.lane = "out"
+                self.dist_to_merge = -(VehicleAgent.JUNCTION_LEN[self.origin] + self.pos)
+    
+            return {
+                "id": self.id, "lane": self.lane, "origin": self.origin,
+                "speed": self.speed, "accel": self.accel, "pos": self.pos,
+                "dist_to_merge": self.dist_to_merge, "length": self.length,
+            }
+    
     def on_downlink(self, m):
         if m["ts"] < self.down_ts:               # jitter can reorder packets
             return
@@ -45,30 +74,4 @@ class VehicleAgent:
         return {"id": m["from"], "speed": m["speed"], "length": m["length"],
             "dist_to_merge": m["dist_to_merge"] - m["speed"] * age}   # extrapolate
     
-    def update_state(self):
-        self.speed = traci.vehicle.getSpeed(self.id)
-        self.accel = traci.vehicle.getAcceleration(self.id)
-        self.pos = traci.vehicle.getLanePosition(self.id)
-        self.length = traci.vehicle.getLength(self.id)
-
-        edge_id = traci.vehicle.getRoadID(self.id)
-        lane_id = traci.vehicle.getLaneID(self.id)
-
-        if edge_id in ("main_in", "ramp_in"):
-            self.origin = "main" if edge_id == "main_in" else "ramp"
-            self.lane = self.origin
-            # actual (junction-truncated) lane length, not the nominal edge length
-            self.dist_to_merge = traci.lane.getLength(lane_id) - self.pos
-        elif edge_id.startswith(":"):
-            self.lane = "junction"
-            VehicleAgent.JUNCTION_LEN[self.origin] = traci.lane.getLength(lane_id)
-            self.dist_to_merge = -self.pos
-        else:
-            self.lane = "out"
-            self.dist_to_merge = -(VehicleAgent.JUNCTION_LEN[self.origin] + self.pos)
-
-        return {
-            "id": self.id, "lane": self.lane, "origin": self.origin,
-            "speed": self.speed, "accel": self.accel, "pos": self.pos,
-            "dist_to_merge": self.dist_to_merge, "length": self.length,
-        }
+    

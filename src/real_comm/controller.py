@@ -18,7 +18,7 @@ class LongitudinalController:
         # consensus gains (kp = delta, kv = delta*gamma). zeta = kv / (2*sqrt(kp)) ~ 1 -> no oscillation
         self.k_p = 0.15
         self.k_v = 0.80
-        self.t_head_safe = 1.5       # desired time headway            [s]
+        self.t_head_safe = 0.2      # desired time headway            [s]
         self.s_head_safe = 5.0       # minimum standstill gap          [m]
         self.v_lim = 30.0
         self.a_comf_max = 2.0        # comfortable acceleration        [m/s^2]

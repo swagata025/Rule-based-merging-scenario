@@ -32,7 +32,7 @@ class InfrastructureCoordinator:
        frequently destabilises the longitudinal control).
     """
 
-    def __init__(self, v_lim=30.0, a_max=2.6, a_dec=2.0, t_head_safe=1.5, veh_length=5.0,
+    def __init__(self, v_lim=30.0, a_max=2.6, a_dec=2.0, t_head_safe=0.2, veh_length=5.0,
                  ramp_len=368.0, window=10.0, vm_deadband=1.0, vm_gain=0.5):
         self.v_lim = v_lim
         self.a_max = a_max
